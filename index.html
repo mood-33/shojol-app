@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ar" >
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لعبة عجلة الحظ التعليمية - مع تحرير البيانات</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo&display=swap');
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      font-family: 'Cairo', sans-serif;
+      color: #fff;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px;
+      gap: 30px;
+      flex-wrap: wrap;
+    }
+
+    .container {
+      background: rgba(0,0,0,0.6);
+      border-radius: 20px;
+      padding: 30px;
+      max-width: 600px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(255,255,255,0.2);
+    }
+
+    h1, h2 {
+      text-shadow: 0 0 10px #fff;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      font-size: 2.5rem;
+    }
+
+    h2 {
+      margin-top: 0;
+    }
+
+    .wheel-container {
+      position: relative;
+    }
+
+    #wheel {
+      border-radius: 50%;
+      box-shadow: 0 0 30px #fff;
+      margin-bottom: 15px;
+      cursor: pointer;
+      background: #222;
+    }
+
+    #spin-btn {
+      padding: 12px 25px;
+      font-size: 1.2rem;
+      background: #ff6f61;
+      border: none;
+      border-radius: 50px;
+      color: white;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      box-shadow: 0 0 10px #ff6f61;
+    }
+
+    #spin-btn:hover:not(:disabled) {
+      background: #ff4b3e;
+    }
+
+    #spin-btn:disabled {
+      background: #aaa;
+      cursor: not-allowed;
+    }
+
+    #question-container, #result-container {
+      margin-top: 25px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 15px;
+    }
+
+    #question-text {
+      font-size: 1.3rem;
+      margin-bottom: 20px;
+    }
+
+    #options {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .option-btn {
+      background: #764ba2;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 20px;
+      color: white;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      box-shadow: 0 0 5px #764ba2;
+    }
+
+    .option-btn:hover {
+      background: #9671c7;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    #effects {
+      position: relative;
+      height: 100px;
+    }
+
+    .balloons, .stars {
+      position: absolute;
+      width: 25px;
+      height: 40px;
+      background: #ff6f61;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      animation: floatUp 3s ease forwards;
+      opacity: 0;
+    }
+
+    .balloons {
+      background: radial-gradient(circle at 50% 50%, #ff6f61, #e85a4f);
+    }
+
+    .stars {
+      width: 30px;
+      height: 30px;
+      background: gold;
+      clip-path: polygon(
+        50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 
+        50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%
+      );
+      animation: floatUpStars 3s ease forwards;
+      opacity: 0;
+    }
+
+    @keyframes floatUp {
+      0% {opacity: 1; transform: translateY(0) scale(1);}
+      100% {opacity: 0; transform: translateY(-100px) scale(0.5);}
+    }
+
+    @keyframes floatUpStars {
+      0% {opacity: 1; transform: translateY(0) scale(1) rotate(0deg);}
+      100% {opacity: 0; transform: translateY(-120px) scale(0.5) rotate(360deg);}
+    }
+
+    #result-message {
+      font-size: 2rem;
+      margin-top: 15px;
+      text-shadow: 0 0 15px #fff;
+    }
+
+    #next-btn {
+      margin-top: 20px;
+      padding: 10px 30px;
+      font-size: 1.2rem;
+      border: none;
+      border-radius: 50px;
+      background: #28a745;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 0 15px #28a745;
+      transition: background 0.3s ease;
+    }
+
+    #next-btn:hover {
+      background: #1e7e34;
+    }
+
+    /* --- واجهة التحرير --- */
+    .editor-container {
+      background: rgba(0,0,0,0.7);
+      border-radius: 20px;
+      padding: 20px;
+      max-width: 600px;
+      width: 100%;
+      color: #fff;
+      box-shadow: 0 0 15px #555;
+      text-align: right;
+      overflow-y: auto;
+      max-height: 700px;
+    }
+
+    label {
+      font-weight: bold;
+      margin-top: 10px;
+      display: block;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      border-radius: 10px;
+      border: none;
+      padding: 8px;
+      margin-top: 6px;
+      font-size: 1rem;
+      font-family: 'Cairo', sans-serif;
+      resize: vertical;
+    }
+
+    .questions-list {
+      margin-top: 15px;
+      border-top: 1px solid #999;
+      padding-top: 15px;
+    }
+
+    .question-item {
+      border: 1px solid #999;
+      padding: 10px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .question-item label {
+      margin-top: 5px;
+    }
+
+    .question-options {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .question-options input {
+      flex: 1;
+    }
+
+    button#save-data-btn {
+      margin-top: 20px;
+      padding: 12px 25px;
+      font-size: 1.2rem;
+      background: #007bff;
+      border: none;
+      border-radius: 50px;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 0 10px #007bff;
+      transition: background 0.3s ease;
+    }
+
+    button#save-data-btn:hover {
+      background: #0056b3;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>لعبة عجلة الحظ التعليمية</h1>
+
+    <div class="wheel-container">
+      <canvas id="wheel" width="500" height="500"></canvas>
+      <button id="spin-btn">دور العجلة</button>
+    </div>
+
+    <div id="question-container" class="hidden">
+      <h2 id="student-name"></h2>
+      <p id="question-text"></p>
+      <div id="options"></div>
+    </div>
+
+    <div id="result-container" class="hidden">
+      <div id="effects"></div>
+      <h2 id="result-message"></h2>
+      <button id="next-btn">السؤال التالي</button>
+    </div>
+  </div>
+
+  <!-- واجهة التحرير -->
+  <div class="editor-container">
+    <h2>تعديل أسماء الطلاب</h2>
+    <textarea id="students-text" rows="5" placeholder="أدخل أسماء الطلاب، كل اسم في سطر"></textarea>
+
+    <h2>تعديل الأسئلة</h2>
+    <div id="questions-list"></div>
+    <button id="add-question-btn">إضافة سؤال جديد</button>
+
+    <button id="save-data-btn">حفظ التغييرات</button>
+  </div>
+
+  <audio id="correct-sound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg" preload="auto"></audio>
+  <audio id="wrong-sound" src="https://actions.google.com/sounds/v1/cartoon/boing.ogg" preload="auto"></audio>
+
+  <script>
+    const wheel = document.getElementById("wheel");
+    const ctx = wheel.getContext("2d");
+    const spinBtn = document.getElementById("spin-btn");
+
+    const questionContainer = document.getElementById("question-container");
+    const studentNameEl = document.getElementById("student-name");
+    const questionText = document.getElementById("question-text");
+    const optionsDiv = document.getElementById("options");
+
+    const resultContainer = document.getElementById("result-container");
+    const effectsDiv = document.getElementById("effects");
+    const resultMessage = document.getElementById("result-message");
+    const nextBtn = document.getElementById("next-btn");
+
+    const correctSound = document.getElementById("correct-sound");
+    const wrongSound = document.getElementById("wrong-sound");
+
+    // البيانات الابتدائية
+    let students = [
+      "أحمد",
+      "سارة",
+      "خالد",
+      "ليلى",
+      "ماجد",
+      "نور"
+    ];
+
+    let questions = [
+      {
+        question: "ما هي عاصمة المملكة العربية السعودية؟",
+        options: ["الرياض", "جدة", "مكة"],
+        answer: "الرياض"
+      },
+      {
+        question: "كم عدد كواكب المجموعة الشمسية؟",
+        options: ["7", "8", "9"],
+        answer: "8"
+      },
+      {
+        question: "ما هو أكبر محيط في العالم؟",
+        options: ["المحيط الأطلسي", "المحيط الهندي", "المحيط الهادئ"],
+        answer: "المحيط الهادئ"
+      }
+    ];
+
+    // --- رسم العجلة ---
+    let startAngle = 0;
+    let arc = 0;
+    let spinning = false;
+
+    let selectedStudentIndex = null;
+    let currentQuestionIndex = null;
+
+    function drawWheel() {
+      const outsideRadius = 200;
+      const textRadius = 150;
+      const insideRadius = 50;
+      const centerX = wheel.width / 2;
+      const centerY = wheel.height / 2;
+
+      arc = (2 * Math.PI) / students.length;
+
+      ctx.clearRect(0, 0, wheel.width, wheel.height);
+
+      // رسم القطاعات
+      for (let i = 0; i < students.length; i++) {
+        let angle = startAngle + i * arc;
+        ctx.fillStyle = i % 2 === 0 ? "#764ba2" : "#9671c7";
+
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, outsideRadius, angle, angle + arc, false);
+        ctx.arc(centerX, centerY, insideRadius, angle + arc, angle, true);
+        ctx.fill();
+
+        // رسم النص
+        ctx.save();
+        ctx.fillStyle = "white";
+        ctx.translate(
+          centerX + Math.cos(angle + arc / 2) * textRadius,
+          centerY + Math.sin(angle + arc / 2) * textRadius
+        );
+        ctx.rotate(angle + arc / 2 + Math.PI / 2);
+        ctx.font = "bold 18px Cairo, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(students[i], 0, 0);
+        ctx.restore();
+      }
+
+      // دائرة الوسط
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, insideRadius, 0, 2 * Math.PI);
+      ctx.fillStyle = "#ff6f61";
+      ctx.fill();
+
+      // مؤشر السهم
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.moveTo(centerX - 10, centerY - (outsideRadius + 20));
+      ctx.lineTo(centerX + 10, centerY - (outsideRadius + 20));
+      ctx.lineTo(centerX, centerY - (outsideRadius - 10));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // --- دوران العجلة ---
+    function spin() {
+      if (spinning) return;
+
+      if (students.length === 0) {
+        alert("لا يوجد أسماء للطلاب في العجلة!");
+        return;
+      }
+
+      spinning = true;
+      spinBtn.disabled = true;
+      questionContainer.classList.add("hidden");
+      resultContainer.classList.add("hidden");
+      effectsDiv.innerHTML = "";
+
+      let spinTime = 3000 + Math.random() * 3000; // 3-6 ثواني
+      let spinAngleStart = Math.random() * 10 + 10; // السرعة الابتدائية
+
+      let start = null;
+      function animate(timestamp) {
+        if (!start) start = timestamp;
+        let elapsed = timestamp - start;
+
+        if (elapsed < spinTime) {
+          let t = elapsed / spinTime;
+          let eased = easeOut(t);
+          startAngle += (spinAngleStart * (1 - eased)) * 0.1;
+          startAngle %= 2 * Math.PI;
+          drawWheel();
+          requestAnimationFrame(animate);
+        } else {
+          let degrees = (startAngle * 180) / Math.PI + 90;
+          let normalized = (degrees % 360 + 360) % 360;
+          selectedStudentIndex = Math.floor(students.length - normalized / (360 / students.length)) % students.length;
+          drawWheel();
+          showQuestion();
+          spinning = false;
+          spinBtn.disabled = false;
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function easeOut(t) {
+      return t * (2 - t);
+    }
+
+    // --- عرض السؤال ---
+    function showQuestion() {
+      if (questions.length === 0) {
+        alert("لا يوجد أسئلة حالياً.");
+        return;
+      }
+
+      studentNameEl.textContent = `دور على الطالب: ${students[selectedStudentIndex]}`;
+      currentQuestionIndex = Math.floor(Math.random() * questions.length);
+      const q = questions[currentQuestionIndex];
+
+      questionText.textContent = q.question;
+
+      optionsDiv.innerHTML = "";
+      q.options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.onclick = () => checkAnswer(opt);
+        optionsDiv.appendChild(btn);
+      });
+
+      questionContainer.classList.remove("hidden");
+      resultContainer.classList.add("hidden");
+    }
+
+    // --- تحقق الإجابة ---
+    function checkAnswer(selectedOption) {
+      const correctAnswer = questions[currentQuestionIndex].answer;
+      questionContainer.classList.add("hidden");
+      resultContainer.classList.remove("hidden");
+      effectsDiv.innerHTML = "";
+
+      if (selectedOption === correctAnswer) {
+        resultMessage.textContent = "أبدعت!";
+        playEffects(true);
+        correctSound.play();
+      } else {
+        resultMessage.textContent = "حاول مرة أخرى";
+        playEffects(false);
+        wrongSound.play();
+      }
+    }
+
+    function playEffects(correct) {
+      if (correct) {
+        for (let i = 0; i < 10; i++) {
+          const balloon = document.createElement("div");
+          balloon.className = "balloons";
+          balloon.style.left = Math.random() * 90 + "%";
+          balloon.style.animationDelay = (i * 0.2) + "s";
+          effectsDiv.appendChild(balloon);
+
+          const star = document.createElement("div");
+          star.className = "stars";
+          star.style.left = Math.random() * 90 + "%";
+          star.style.animationDelay = (i * 0.3) + "s";
+          effectsDiv.appendChild(star);
+        }
+      }
+    }
+
+    nextBtn.onclick = () => {
+      questionContainer.classList.add("hidden");
+      resultContainer.classList.add("hidden");
+    };
+
+    spinBtn.onclick = spin;
+
+    // --- واجهة التحرير --- //
+
+    const studentsText = document.getElementById("students-text");
+    const questionsList = document.getElementById("questions-list");
+    const addQuestionBtn = document.getElementById("add-question-btn");
+    const saveDataBtn = document.getElementById("save-data-btn");
+
+    // تحميل البيانات في واجهة التحرير
+    function loadEditorData() {
+      // أسماء الطلاب في textarea
+      studentsText.value = students.join("\n");
+
+      // عرض الأسئلة في الواجهة
+      renderQuestionsEditor();
+    }
+
+    function renderQuestionsEditor() {
+      questionsList.innerHTML = "";
+
+      questions.forEach((q, idx) => {
+        const div = document.createElement("div");
+        div.className = "question-item";
+
+        div.innerHTML = `
+          <label>السؤال #${idx + 1}:</label>
+          <input type="text" class="edit-question" value="${escapeHTML(q.question)}" placeholder="نص السؤال" />
+
+          <label>الخيارات:</label>
+          <div class="question-options">
+            ${q.options.map((opt,i) => `
+              <input type="text" class="edit-option" data-qidx="${idx}" data-oidx="${i}" value="${escapeHTML(opt)}" placeholder="خيار ${i + 1}" />
+            `).join('')}
+          </div>
+
+          <label>الإجابة الصحيحة:</label>
+          <input type="text" class="edit-answer" data-qidx="${idx}" value="${escapeHTML(q.answer)}" placeholder="الإجابة الصحيحة" />
+
+          <button class="remove-question-btn" data-qidx="${idx}" style="margin-top:8px; background:#d9534f; border:none; color:#fff; border-radius:8px; padding:6px 12px; cursor:pointer;">
+            حذف السؤال
+          </button>
+        `;
+
+        questionsList.appendChild(div);
+      });
+
+      // إضافة أحداث حذف الأسئلة
+      document.querySelectorAll(".remove-question-btn").forEach(btn => {
+        btn.onclick = e => {
+          const idx = +e.target.dataset.qidx;
+          questions.splice(idx,1);
+          renderQuestionsEditor();
+        };
+      });
+    }
+
+    // إضافة سؤال جديد فارغ
+    addQuestionBtn.onclick = () => {
+      questions.push({
+        question: "",
+        options: ["", "", ""],
+        answer: ""
+      });
+      renderQuestionsEditor();
+    };
+
+    // حفظ البيانات من واجهة التحرير للمتغيرات الرئيسية
+    saveDataBtn.onclick = () => {
+      // تحديث أسماء الطلاب
+      const newStudents = studentsText.value
+        .split("\n")
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+      if (newStudents.length === 0) {
+        alert("يجب إدخال اسماء طلاب صحيحة");
+        return;
+      }
+      students = newStudents;
+
+      // تحديث الأسئلة
+      const editedQuestions = [];
+      const qDivs = document.querySelectorAll(".question-item");
+      for (const div of qDivs) {
+        const qText = div.querySelector(".edit-question").value.trim();
+        if (!qText) {
+          alert("يجب إدخال نص السؤال");
+          return;
+        }
+        const optInputs = div.querySelectorAll(".edit-option");
+        const opts = [];
+        for (const inp of optInputs) {
+          const v = inp.value.trim();
+          if (v) opts.push(v);
+        }
+        if (opts.length < 2) {
+          alert("يجب إدخال خيارين على الأقل لكل سؤال");
+          return;
+        }
+        const ans = div.querySelector(".edit-answer").value.trim();
+        if (!ans) {
+          alert("يجب إدخال الإجابة الصحيحة");
+          return;
+        }
+        if (!opts.includes(ans)) {
+          alert("الإجابة الصحيحة يجب أن تكون من ضمن الخيارات");
+          return;
+        }
+
+        editedQuestions.push({
+          question: qText,
+          options: opts,
+          answer: ans
+        });
+      }
+      questions = editedQuestions;
+
+      // إعادة رسم العجلة بعد تحديث الطلاب
+      drawWheel();
+
+      alert("تم حفظ التغييرات بنجاح!");
+    };
+
+    // مساعدة لمنع مشاكل نصية في الإدخال (تبديل علامات < > &)
+    function escapeHTML(text) {
+      return text.replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+    }
+
+    // تهيئة واجهة التحرير عند التحميل
+    loadEditorData();
+    drawWheel();
+  </script>
+</body>
+</html>
